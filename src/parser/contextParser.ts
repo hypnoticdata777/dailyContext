@@ -1,0 +1,62 @@
+export class ContextParser {
+  // Matches: import X from 'pkg', import { X } from 'pkg', import 'pkg'
+  private static readonly ES6_IMPORT_RE =
+    /import\s+(?:[\w*{}\s,]+\s+from\s+)?['"]([^'"]+)['"]/g;
+
+  // Matches: require('pkg'), require("pkg")
+  private static readonly COMMONJS_REQUIRE_RE = /require\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+  // Matches: TypeError, NetworkException, AuthFailure, etc.
+  private static readonly ERROR_NAME_RE =
+    /\b([A-Z][a-zA-Z]*(?:Error|Exception|Failure|Fault))\b/g;
+
+  static extractKeywords(rawText: string): string[] {
+    const keywords = new Set<string>();
+
+    // Pattern 1a: ES6 import statements — extract package name (strip scoped prefix only for display)
+    for (const match of rawText.matchAll(this.ES6_IMPORT_RE)) {
+      const pkg = this._normalizePackageName(match[1]);
+      if (pkg) {
+        keywords.add(pkg);
+      }
+    }
+
+    // Pattern 1b: CommonJS require() calls
+    for (const match of rawText.matchAll(this.COMMONJS_REQUIRE_RE)) {
+      const pkg = this._normalizePackageName(match[1]);
+      if (pkg) {
+        keywords.add(pkg);
+      }
+    }
+
+    // Pattern 2: Exception / Error class names
+    for (const match of rawText.matchAll(this.ERROR_NAME_RE)) {
+      keywords.add(match[1]);
+    }
+
+    // Pattern 3: Fallback for short, clean text (under 100 chars with no import/error hits)
+    if (keywords.size === 0 && rawText.trim().length < 100) {
+      rawText
+        .trim()
+        .split(/\s+/)
+        .filter((word) => /^[a-zA-Z][a-zA-Z0-9_-]{2,}$/.test(word))
+        .forEach((word) => keywords.add(word));
+    }
+
+    return Array.from(keywords);
+  }
+
+  // Strips leading ./ ../ path segments and keeps the bare package name.
+  // Preserves scoped package names like @tanstack/react-query as-is.
+  private static _normalizePackageName(raw: string): string {
+    if (raw.startsWith('.')) {
+      return '';
+    }
+    // For scoped packages keep the full scope/name (e.g. @tanstack/react-query)
+    if (raw.startsWith('@')) {
+      const parts = raw.split('/');
+      return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : raw;
+    }
+    return raw.split('/')[0];
+  }
+}
