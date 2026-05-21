@@ -24,8 +24,9 @@ export function activate(context: vscode.ExtensionContext) {
       debounceTimer = setTimeout(async () => {
         const selection = event.textEditor.selection;
         if (selection.isEmpty) {
-          return;
-        }
+  // Clear the sidebar here instead of just returning
+provider.setArticles([], false);  // false = no selection  return;
+}
 
         const selectedText = event.textEditor.document.getText(selection).trim();
         if (!selectedText) {

@@ -52,10 +52,14 @@ export class DailyContextWebviewProvider implements vscode.WebviewViewProvider {
     this._view?.webview.postMessage({ type: 'setLoading', loading });
   }
 
-  setArticles(articles: Article[]): void {
-    this._lastArticles = articles;
-    this._view?.webview.postMessage({ type: 'setArticles', articles });
-  }
+  setArticles(articles: Article[], hasSelection: boolean = true): void {
+  this._lastArticles = articles;
+  this._view?.webview.postMessage({ 
+    type: 'setArticles', 
+    articles,
+    hasSelection 
+  });
+}
 
   setError(message: string): void {
     this._view?.webview.postMessage({ type: 'setError', message });
@@ -73,158 +77,228 @@ export class DailyContextWebviewProvider implements vscode.WebviewViewProvider {
     content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
   <title>Daily Context</title>
   <style>
-    :root {
-      --card-bg: var(--vscode-editor-inactiveSelectionBackground);
-      --border: var(--vscode-panel-border, #404040);
-      --text: var(--vscode-foreground);
-      --muted: var(--vscode-descriptionForeground);
-      --accent: var(--vscode-textLink-foreground);
-      --tag-bg: var(--vscode-badge-background);
-      --tag-fg: var(--vscode-badge-foreground);
-      --btn-bg: var(--vscode-button-background);
-      --btn-fg: var(--vscode-button-foreground);
-      --btn-hover: var(--vscode-button-hoverBackground);
-      --error-bg: var(--vscode-inputValidation-errorBackground);
-      --error-border: var(--vscode-inputValidation-errorBorder);
-      --error-fg: var(--vscode-inputValidation-errorForeground);
-    }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: var(--vscode-font-family);
-      font-size: var(--vscode-font-size);
-      color: var(--text);
-      background: transparent;
-      padding: 8px;
+      font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+      font-size: 13px;
+      color: #ffffff;
+      background: #0e1217;
+      padding: 0;
     }
-    /* ── Loading ── */
-    #loading {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 0;
-      gap: 12px;
-      color: var(--muted);
-      font-size: 12px;
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #21262d; border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: #30363d; }
+
+    /* ── Layout ── */
+    .container { padding: 12px 10px; }
+
+    /* ── Header ── */
+    .header { margin-bottom: 14px; }
+    .header-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fc4f4f;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
     }
-    #loading.visible { display: flex; }
-    .spinner {
-      width: 22px; height: 22px;
-      border: 2px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.75s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    /* ── Articles ── */
-    #articles { display: flex; flex-direction: column; gap: 8px; }
-    .card {
-      display: block;
-      padding: 10px 12px;
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      cursor: pointer;
-      text-decoration: none;
-      color: inherit;
-      transition: border-color 0.12s ease;
-    }
-    .card:hover { border-color: var(--accent); }
-    .card-title {
-      font-size: 12px;
-      font-weight: 600;
-      line-height: 1.45;
+    .header-divider {
+      height: 1px;
+      background: #21262d;
       margin-bottom: 7px;
-      color: var(--text);
     }
-    .card-meta {
+    .header-subtitle {
+      font-size: 11px;
+      color: #8b949e;
+    }
+
+    /* ── Skeleton loading ── */
+    #loading { display: none; flex-direction: column; gap: 8px; }
+    #loading.visible { display: flex; }
+
+    .skeleton-card {
+      background: #161b22;
+      border: 1px solid #21262d;
+      border-radius: 8px;
+      padding: 12px;
+      overflow: hidden;
+    }
+    .skeleton-line {
+      height: 10px;
+      background: #21262d;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    .skeleton-line:last-child { margin-bottom: 0; }
+    .skeleton-line.wide  { width: 85%; }
+    .skeleton-line.medium { width: 62%; }
+    .skeleton-line.short { width: 38%; }
+    .skeleton-line::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.06) 50%, transparent 100%);
+      transform: translateX(-100%);
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { to { transform: translateX(200%); } }
+
+    /* ── Article cards ── */
+    #articles { display: flex; flex-direction: column; gap: 8px; }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #21262d;
+      border-radius: 8px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+      animation: fadeIn 0.25s ease both;
+    }
+    .card:hover {
+      border-color: #fc4f4f;
+      background: #1c2128;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .card-footer {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 4px;
+      flex-wrap: wrap;
+      gap: 5px;
     }
     .tag {
-      font-size: 10px;
-      padding: 1px 6px;
-      background: var(--tag-bg);
-      color: var(--tag-fg);
-      border-radius: 10px;
+      font-size: 11px;
+      padding: 2px 6px;
+      background: #21262d;
+      color: #fc4f4f;
+      border-radius: 4px;
       white-space: nowrap;
     }
     .card-stats {
       margin-left: auto;
-      font-size: 10px;
-      color: var(--muted);
+      font-size: 11px;
+      color: #8b949e;
       white-space: nowrap;
     }
+
     /* ── Empty state ── */
     #empty {
       display: none;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 36px 20px;
-      gap: 10px;
+      padding: 32px 16px;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(252,79,79,0.08) 0%, rgba(252,79,79,0.02) 100%);
+      border: 1px solid rgba(252,79,79,0.25);
+      border-radius: 8px;
     }
     #empty.visible { display: flex; }
-    .empty-icon { font-size: 30px; line-height: 1; }
-    .empty-title { font-size: 13px; font-weight: 600; }
-    .empty-desc { font-size: 11px; color: var(--muted); line-height: 1.6; max-width: 200px; }
+    .empty-icon { font-size: 26px; line-height: 1; margin-bottom: 2px; }
+    .empty-title { font-size: 13px; font-weight: 600; color: #ffffff; }
+    .empty-desc  { font-size: 11px; color: #8b949e; line-height: 1.6; }
     .cta-btn {
-      margin-top: 6px;
-      padding: 6px 16px;
-      background: var(--btn-bg);
-      color: var(--btn-fg);
+      margin-top: 8px;
+      padding: 7px 18px;
+      background: #fc4f4f;
+      color: #ffffff;
       border: none;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 12px;
+      font-weight: 600;
       font-family: inherit;
       cursor: pointer;
+      transition: opacity 0.15s ease;
     }
-    .cta-btn:hover { background: var(--btn-hover); }
+    .cta-btn:hover { opacity: 0.82; }
+
     /* ── Error ── */
     #error {
       display: none;
       padding: 10px 12px;
-      background: var(--error-bg);
-      border: 1px solid var(--error-border);
-      border-radius: 4px;
+      background: rgba(252,79,79,0.1);
+      border: 1px solid rgba(252,79,79,0.3);
+      border-radius: 6px;
       font-size: 11px;
-      color: var(--error-fg);
+      color: #fc4f4f;
       line-height: 1.5;
     }
     #error.visible { display: block; }
+
     /* ── Hint (initial state) ── */
     #hint {
-      padding: 40px 20px;
+      padding: 40px 16px;
       text-align: center;
-      color: var(--muted);
+      color: #8b949e;
       font-size: 12px;
-      line-height: 1.6;
+      line-height: 1.7;
     }
   </style>
 </head>
 <body>
-  <div id="loading"><div class="spinner"></div><span>Searching daily.dev…</span></div>
-  <div id="error"></div>
-  <div id="articles"></div>
-  <div id="empty">
-    <div class="empty-icon">&#128221;</div>
-    <div class="empty-title">No articles found yet</div>
-    <div class="empty-desc">Be the first to write about this topic on daily.dev</div>
-    <button class="cta-btn" id="write-btn">Write the First Article</button>
+  <div class="container">
+    <div class="header">
+      <div class="header-title">&#9889; daily context</div>
+      <div class="header-divider"></div>
+      <div class="header-subtitle">Highlight code to surface articles</div>
+    </div>
+
+    <div id="loading">
+      <div class="skeleton-card">
+        <div class="skeleton-line wide"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line short"></div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-line wide"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line short"></div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-line wide"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line short"></div>
+      </div>
+    </div>
+
+    <div id="error"></div>
+    <div id="articles"></div>
+
+    <div id="empty">
+      <div class="empty-icon">&#9997;</div>
+      <div class="empty-title">No articles found for this code</div>
+      <div class="empty-desc">Be the first to write about it</div>
+      <button class="cta-btn" id="write-btn">Write the First Article</button>
+    </div>
+
+    <div id="hint">Highlight any code block to surface relevant daily.dev articles</div>
   </div>
-  <div id="hint">Highlight any code block to surface relevant daily.dev articles</div>
 
   <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
 
     const $ = (id) => document.getElementById(id);
-    const loadingEl = $('loading');
+    const loadingEl  = $('loading');
     const articlesEl = $('articles');
-    const emptyEl = $('empty');
-    const hintEl = $('hint');
-    const errorEl = $('error');
+    const emptyEl    = $('empty');
+    const hintEl     = $('hint');
+    const errorEl    = $('error');
 
     $('write-btn').addEventListener('click', () => {
       vscode.postMessage({ type: 'openUrl', url: 'https://daily.dev/new' });
@@ -250,37 +324,33 @@ export class DailyContextWebviewProvider implements vscode.WebviewViewProvider {
           break;
 
         case 'setArticles':
-          resetState();
-          if (!data.articles || data.articles.length === 0) {
-            emptyEl.classList.add('visible');
-          } else {
-            renderArticles(data.articles);
-          }
-          break;
-
-        case 'setError':
-          resetState();
-          errorEl.textContent = data.message;
-          errorEl.classList.add('visible');
-          break;
+  resetState();
+  if (!data.hasSelection) {
+    hintEl.style.display = 'block';  // Show hint when nothing selected
+  } else if (!data.articles || data.articles.length === 0) {
+    emptyEl.classList.add('visible');  // Show CTA when API returned nothing
+  } else {
+    renderArticles(data.articles);
+  }
+  break;
       }
     });
 
     function renderArticles(articles) {
-      articlesEl.innerHTML = articles.map((a) => {
+      articlesEl.innerHTML = articles.map((a, i) => {
         const tags = (a.tags || []).slice(0, 3)
           .map((t) => '<span class="tag">' + esc(t) + '</span>')
           .join('');
         const parts = [];
-        if (a.readTime) { parts.push(a.readTime + ' min'); }
-        if (a.numUpvotes != null) { parts.push('↑ ' + a.numUpvotes); }
+        if (a.readTime) { parts.push('&#9201; ' + a.readTime + ' min'); }
+        if (a.numUpvotes != null) { parts.push('&#9650; ' + a.numUpvotes); }
         const stats = parts.length
-          ? '<span class="card-stats">' + esc(parts.join(' · ')) + '</span>'
+          ? '<span class="card-stats">' + parts.join(' &middot; ') + '</span>'
           : '';
         return (
-          '<div class="card" data-url="' + escAttr(a.url) + '">' +
+          '<div class="card" data-url="' + escAttr(a.url) + '" style="animation-delay:' + (i * 0.06) + 's">' +
             '<div class="card-title">' + esc(a.title) + '</div>' +
-            '<div class="card-meta">' + tags + stats + '</div>' +
+            '<div class="card-footer">' + tags + stats + '</div>' +
           '</div>'
         );
       }).join('');
@@ -301,7 +371,6 @@ export class DailyContextWebviewProvider implements vscode.WebviewViewProvider {
       return String(s ?? '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    // Signal ready so the extension can restore previous state on panel reopen
     vscode.postMessage({ type: 'ready' });
   </script>
 </body>
