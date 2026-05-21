@@ -1,0 +1,72 @@
+{
+  "name": "daily-context",
+  "displayName": "Daily Context",
+  "description": "Highlight code and instantly surface relevant daily.dev articles in the sidebar.",
+  "version": "0.1.0",
+  "publisher": "daily-context",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "daily.dev",
+    "articles",
+    "developer news",
+    "context-aware",
+    "sidebar"
+  ],
+  "activationEvents": [
+    "onView:dailyContextSidebarView"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "Daily Context",
+      "properties": {
+        "dailyContext.token": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Your [daily.dev](https://daily.dev) API Bearer token. Generate one at daily.dev → Settings → API."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "daily-context-sidebar",
+          "title": "Daily Context",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "daily-context-sidebar": [
+        {
+          "type": "webview",
+          "id": "dailyContextSidebarView",
+          "name": "Daily Context"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "daily-context.search",
+        "title": "Daily Context: Search Articles",
+        "category": "Daily Context"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.4.0"
+  }
+}
