@@ -34,14 +34,20 @@ export class ContextParser {
       keywords.add(match[1]);
     }
 
-    // Pattern 3: Fallback for short, clean text (under 100 chars with no import/error hits)
-    if (keywords.size === 0 && rawText.trim().length < 100) {
-      rawText
-        .trim()
-        .split(/\s+/)
-        .filter((word) => /^[a-zA-Z][a-zA-Z0-9_-]{2,}$/.test(word))
-        .forEach((word) => keywords.add(word));
-    }
+    // Pattern 3: Extract common code keywords (async, fetch, response, etc.)
+const CODE_KEYWORDS_RE = /\b(async|await|fetch|axios|request|response|api|http|rest|graphql|promise|callback|json|xml|data|query|mutation)\b/gi;
+for (const match of rawText.matchAll(CODE_KEYWORDS_RE)) {
+  keywords.add(match[1].toLowerCase());
+}
+
+// Pattern 4: Fallback for short text only if still nothing found
+if (keywords.size === 0 && rawText.trim().length < 200) {
+  rawText
+    .trim()
+    .split(/\s+/)
+    .filter((word) => /^[a-zA-Z][a-zA-Z0-9_-]{2,}$/.test(word))
+    .forEach((word) => keywords.add(word));
+}
 
     return Array.from(keywords);
   }
