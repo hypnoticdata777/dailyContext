@@ -14,6 +14,9 @@ export class ContextParser {
   private static readonly PYTHON_IMPORT_RE =
     /(?:from\s+([a-zA-Z0-9_.]+)\s+import|import\s+([a-zA-Z0-9_.]+))/g;
 
+  // Go imports: import "pkg" or import ("pkg1" "pkg2")
+  private static readonly GO_IMPORT_RE = /import\s+(?:\([\s\S]*?\)|['"]([^'"]+)['"])/g;
+
   // Matches: TypeError, NetworkException, AuthFailure, etc.
   private static readonly ERROR_NAME_RE =
     /\b([A-Z][a-zA-Z]*(?:Error|Exception|Failure|Fault))\b/g;
@@ -44,6 +47,16 @@ export class ContextParser {
         // Extract first part before dot: pandas.core → pandas
         const basePkg = pkg.split('.')[0];
         keywords.add(basePkg);
+      }
+    }
+
+    // Pattern 1d: Go imports
+    for (const match of rawText.matchAll(this.GO_IMPORT_RE)) {
+      if (match[1]) {
+        // Extract package name from path: github.com/gin-gonic/gin → gin
+        const parts = match[1].split('/');
+        const pkgName = parts[parts.length - 1];
+        keywords.add(pkgName);
       }
     }
 
