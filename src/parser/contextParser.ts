@@ -33,7 +33,7 @@ export class ContextParser {
   // PATTERN 3: CODE KEYWORDS (EXPANDED)
   // ========================================
   private static readonly CODE_KEYWORDS_RE =
-    /\b(async|await|fetch|axios|request|response|api|http|https|rest|graphql|promise|callback|json|xml|data|query|mutation|endpoint|route|handler|controller|middleware|auth|token|jwt|oauth|cors|webhook|websocket|socket|react|vue|angular|useState|useEffect|useContext|useReducer|useMemo|useCallback)\b/gi;
+    /\b(async|await|fetch|axios|request|response|api|http|https|rest|graphql|promise|callback|json|xml|data|query|mutation|endpoint|route|handler|controller|middleware|auth|token|jwt|oauth|cors|webhook|websocket|socket|react|vue|angular|django|flask|fastapi|express|nextjs|nestjs|spring|springboot|gin|gorm|tokio|serde|useState|useEffect|useContext|useReducer|useMemo|useCallback)\b/gi;
 
   static extractKeywords(rawText: string): string[] {
     const keywords = new Set<string>();
