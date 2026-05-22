@@ -20,6 +20,9 @@ export class ContextParser {
   // Rust use statements: use std::collections::HashMap;
   private static readonly RUST_USE_RE = /use\s+([\w:]+)(?:::[\w]+)*/g;
 
+  // Java imports: import java.util.ArrayList;
+  private static readonly JAVA_IMPORT_RE = /import\s+([\w.]+);?/g;
+
   // Matches: TypeError, NetworkException, AuthFailure, etc.
   private static readonly ERROR_NAME_RE =
     /\b([A-Z][a-zA-Z]*(?:Error|Exception|Failure|Fault))\b/g;
@@ -72,6 +75,25 @@ export class ContextParser {
           keywords.add(comp);
         }
       });
+    }
+
+    // Pattern 1f: Java imports
+    for (const match of rawText.matchAll(this.JAVA_IMPORT_RE)) {
+      // Extract class name: java.util.ArrayList → ArrayList
+      const parts = match[1].split('.');
+      const className = parts[parts.length - 1];
+      if (className && className.length > 2) {
+        keywords.add(className);
+      }
+      // Also add middle parts for frameworks: org.springframework.boot.SpringApplication → spring, boot, SpringApplication
+      if (parts.length > 2) {
+        for (let i = 1; i < parts.length; i++) {
+          const part = parts[i];
+          if (part && part.length > 2 && /^[a-z]/.test(part)) {
+            keywords.add(part);
+          }
+        }
+      }
     }
 
     // Pattern 2: Exception / Error class names
