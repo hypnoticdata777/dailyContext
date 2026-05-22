@@ -126,12 +126,12 @@ export class ContextParser {
       keywords.add(match[1].toLowerCase());
     }
 
-    // Pattern 4: Fallback for short text only if still nothing found
-    if (keywords.size === 0 && rawText.trim().length < 200) {
+    // Pattern 4: Fallback for short selections (LOWERED THRESHOLD from 200 to 100)
+    if (keywords.size === 0 && rawText.trim().length < 100) {
       rawText
         .trim()
         .split(/\s+/)
-        .filter((word) => /^[a-zA-Z][a-zA-Z0-9_-]{2,}$/.test(word))
+        .filter((word) => /^[a-zA-Z][a-zA-Z0-9_-]{1,}$/.test(word)) // Changed from {2,} to {1,} to catch 2-letter words
         .forEach((word) => keywords.add(word));
     }
 
