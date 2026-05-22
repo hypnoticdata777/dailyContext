@@ -23,9 +23,17 @@ export class ContextParser {
   // Java imports: import java.util.ArrayList;
   private static readonly JAVA_IMPORT_RE = /import\s+([\w.]+);?/g;
 
-  // Matches: TypeError, NetworkException, AuthFailure, etc.
+  // ========================================
+  // PATTERN 2: ERROR/EXCEPTION NAMES
+  // ========================================
   private static readonly ERROR_NAME_RE =
     /\b([A-Z][a-zA-Z]*(?:Error|Exception|Failure|Fault))\b/g;
+
+  // ========================================
+  // PATTERN 3: CODE KEYWORDS (EXPANDED)
+  // ========================================
+  private static readonly CODE_KEYWORDS_RE =
+    /\b(async|await|fetch|axios|request|response|api|http|https|rest|graphql|promise|callback|json|xml|data|query|mutation|endpoint|route|handler|controller|middleware|auth|token|jwt|oauth|cors|webhook|websocket|socket|react|vue|angular|useState|useEffect|useContext|useReducer|useMemo|useCallback)\b/gi;
 
   static extractKeywords(rawText: string): string[] {
     const keywords = new Set<string>();
@@ -101,20 +109,19 @@ export class ContextParser {
       keywords.add(match[1]);
     }
 
-    // Pattern 3: Extract common code keywords (async, fetch, response, etc.)
-const CODE_KEYWORDS_RE = /\b(async|await|fetch|axios|request|response|api|http|rest|graphql|promise|callback|json|xml|data|query|mutation)\b/gi;
-for (const match of rawText.matchAll(CODE_KEYWORDS_RE)) {
-  keywords.add(match[1].toLowerCase());
-}
+    // Pattern 3: Code keywords (async, fetch, etc.)
+    for (const match of rawText.matchAll(this.CODE_KEYWORDS_RE)) {
+      keywords.add(match[1].toLowerCase());
+    }
 
-// Pattern 4: Fallback for short text only if still nothing found
-if (keywords.size === 0 && rawText.trim().length < 200) {
-  rawText
-    .trim()
-    .split(/\s+/)
-    .filter((word) => /^[a-zA-Z][a-zA-Z0-9_-]{2,}$/.test(word))
-    .forEach((word) => keywords.add(word));
-}
+    // Pattern 4: Fallback for short text only if still nothing found
+    if (keywords.size === 0 && rawText.trim().length < 200) {
+      rawText
+        .trim()
+        .split(/\s+/)
+        .filter((word) => /^[a-zA-Z][a-zA-Z0-9_-]{2,}$/.test(word))
+        .forEach((word) => keywords.add(word));
+    }
 
     return Array.from(keywords);
   }
