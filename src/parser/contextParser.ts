@@ -1,10 +1,18 @@
 export class ContextParser {
-  // Matches: import X from 'pkg', import { X } from 'pkg', import 'pkg'
+  // ========================================
+  // PATTERN 1: IMPORT STATEMENTS (EXPANDED)
+  // ========================================
+
+  // JavaScript/TypeScript ES6 imports
   private static readonly ES6_IMPORT_RE =
     /import\s+(?:[\w*{}\s,]+\s+from\s+)?['"]([^'"]+)['"]/g;
 
-  // Matches: require('pkg'), require("pkg")
+  // JavaScript/TypeScript CommonJS
   private static readonly COMMONJS_REQUIRE_RE = /require\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+  // Python imports: import X, from X import Y
+  private static readonly PYTHON_IMPORT_RE =
+    /(?:from\s+([a-zA-Z0-9_.]+)\s+import|import\s+([a-zA-Z0-9_.]+))/g;
 
   // Matches: TypeError, NetworkException, AuthFailure, etc.
   private static readonly ERROR_NAME_RE =
@@ -26,6 +34,16 @@ export class ContextParser {
       const pkg = this._normalizePackageName(match[1]);
       if (pkg) {
         keywords.add(pkg);
+      }
+    }
+
+    // Pattern 1c: Python imports
+    for (const match of rawText.matchAll(this.PYTHON_IMPORT_RE)) {
+      const pkg = match[1] || match[2];
+      if (pkg) {
+        // Extract first part before dot: pandas.core → pandas
+        const basePkg = pkg.split('.')[0];
+        keywords.add(basePkg);
       }
     }
 
