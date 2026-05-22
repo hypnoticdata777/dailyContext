@@ -17,6 +17,9 @@ export class ContextParser {
   // Go imports: import "pkg" or import ("pkg1" "pkg2")
   private static readonly GO_IMPORT_RE = /import\s+(?:\([\s\S]*?\)|['"]([^'"]+)['"])/g;
 
+  // Rust use statements: use std::collections::HashMap;
+  private static readonly RUST_USE_RE = /use\s+([\w:]+)(?:::[\w]+)*/g;
+
   // Matches: TypeError, NetworkException, AuthFailure, etc.
   private static readonly ERROR_NAME_RE =
     /\b([A-Z][a-zA-Z]*(?:Error|Exception|Failure|Fault))\b/g;
@@ -58,6 +61,17 @@ export class ContextParser {
         const pkgName = parts[parts.length - 1];
         keywords.add(pkgName);
       }
+    }
+
+    // Pattern 1e: Rust use statements
+    for (const match of rawText.matchAll(this.RUST_USE_RE)) {
+      // Extract components: std::collections::HashMap → std, collections, HashMap
+      const components = match[1].split('::');
+      components.forEach(comp => {
+        if (comp && comp.length > 2) {
+          keywords.add(comp);
+        }
+      });
     }
 
     // Pattern 2: Exception / Error class names
