@@ -35,6 +35,18 @@ export class ContextParser {
   private static readonly CODE_KEYWORDS_RE =
     /\b(async|await|fetch|axios|request|response|api|http|https|rest|graphql|promise|callback|json|xml|data|query|mutation|endpoint|route|handler|controller|middleware|auth|token|jwt|oauth|cors|webhook|websocket|socket|redis|mongodb|postgres|mysql|sqlite|docker|kubernetes|react|vue|angular|django|flask|fastapi|express|nextjs|nestjs|spring|springboot|gin|gorm|tokio|serde|pandas|numpy|sklearn|tensorflow|pytorch|useState|useEffect|useContext|useReducer|useMemo|useCallback)\b/gi;
 
+  // ========================================
+  // NOISE WORDS TO FILTER OUT
+  // ========================================
+  private static readonly NOISE_WORDS = new Set([
+    'import', 'from', 'require', 'use', 'const', 'let', 'var', 'function',
+    'export', 'default', 'class', 'interface', 'type', 'enum',
+    'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been',
+    'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break',
+    'return', 'new', 'this', 'super', 'static', 'public', 'private',
+    'protected', 'void', 'int', 'string', 'boolean', 'true', 'false'
+  ]);
+
   static extractKeywords(rawText: string): string[] {
     const keywords = new Set<string>();
 
@@ -123,7 +135,7 @@ export class ContextParser {
         .forEach((word) => keywords.add(word));
     }
 
-    return Array.from(keywords);
+    return Array.from(keywords).filter(k => !this.NOISE_WORDS.has(k.toLowerCase()));
   }
 
   // Strips leading ./ ../ path segments and keeps the bare package name.
