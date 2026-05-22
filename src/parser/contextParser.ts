@@ -135,7 +135,30 @@ export class ContextParser {
         .forEach((word) => keywords.add(word));
     }
 
-    return Array.from(keywords).filter(k => !this.NOISE_WORDS.has(k.toLowerCase()));
+    // ========================================
+    // POST-PROCESSING: CLEAN & FILTER
+    // ========================================
+
+    const cleanedKeywords = new Set<string>();
+
+    for (let keyword of keywords) {
+      // Strip special characters: ; : . { } ( ) [ ]
+      keyword = keyword.replace(/[;:.\{\}\(\)\[\]]/g, '');
+
+      // Skip if empty after cleaning
+      if (!keyword) continue;
+
+      // Skip noise words
+      if (this.NOISE_WORDS.has(keyword.toLowerCase())) continue;
+
+      // Skip single characters
+      if (keyword.length < 2) continue;
+
+      // Add to cleaned set
+      cleanedKeywords.add(keyword);
+    }
+
+    return Array.from(cleanedKeywords);
   }
 
   // Strips leading ./ ../ path segments and keeps the bare package name.
